@@ -108,6 +108,10 @@ local Device = Generic:extend{
     doShareText = function(self, text, reason, title, mimetype)
         android.sendText(text, reason, title, mimetype)
     end,
+    showTextSelectionActions = function(self, text, rect, ko_reader_actions_label)
+        return android.showTextSelectionActions(text, ko_reader_actions_label,
+            rect.x, rect.y, rect.w, rect.h)
+    end,
 
     canExternalDictLookup = yes,
     getExternalDictLookupList = function() return external.dicts end,
@@ -231,6 +235,8 @@ function Device:init()
                 else
                     android.ota.isPending = true
                 end
+            elseif ev.code == C.AEVENT_SHOW_SELECTION_MENU then
+                UIManager:broadcastEvent(Event:new("ShowReaderSelectionMenu"))
             end
         end,
         hasClipboardText = function()

@@ -1532,6 +1532,50 @@ function ReaderHighlight:removeFromHighlightDialog(idx)
     return button
 end
 
+function ReaderHighlight:showSelectionMenu()
+    if Device:isAndroid() and self.selected_text then
+        local boxes = self.selected_text.sboxes or self.selected_text.pboxes
+        local screen_boxes = {}
+        if boxes then
+            local page = self.selected_text.pos0 and self.selected_text.pos0.page
+            for _, box in ipairs(boxes) do
+                local screen_box = box
+                if self.ui.paging and page then
+                    screen_box = self.view:pageToScreenTransform(page, box)
+                end
+                if screen_box then
+                    table.insert(screen_boxes, screen_box)
+                end
+            end
+        end
+
+        local anchor = #screen_boxes > 0 and Geom.boundingBox(screen_boxes) or nil
+        if not anchor and self.hold_pos then
+            local page = self.hold_pos.page
+            anchor = self.view:pageToScreenTransform(page, {
+                x = self.hold_pos.x, y = self.hold_pos.y, w = 1, h = 1,
+            })
+        end
+        anchor = anchor or {
+            x = math.floor(self.screen_w / 2), y = math.floor(self.screen_h / 2), w = 1, h = 1,
+        }
+        if Device:showTextSelectionActions(
+                util.cleanupSelectedText(self.selected_text.text), anchor, _("KOReader actions")) then
+            return true
+        end
+    end
+
+    self:onShowHighlightMenu()
+    return false
+end
+
+function ReaderHighlight:onShowReaderSelectionMenu()
+    if self.selected_text then
+        self:onShowHighlightMenu()
+        return true
+    end
+end
+
 function ReaderHighlight:onShowHighlightMenu(index)
     if not self.selected_text then
         return
@@ -2158,7 +2202,7 @@ function ReaderHighlight:onHoldRelease(_, ges)
             elseif default_highlight_action == "select" then
                 self:showHighlightPrompt()
             else
-                self:onShowHighlightMenu()
+                self:showSelectionMenu()
             end
         end
         return true
@@ -2172,12 +2216,14 @@ function ReaderHighlight:onHoldRelease(_, ges)
 
     if self.selected_text then
         self.highlight_dialog = nil
-        if self.is_word_selection then
+        if Device:isAndroid() and (long_final_hold or default_highlight_action == "ask") then
+            self:showSelectionMenu()
+        elseif self.is_word_selection then
             self:lookupDictWord()
         else
             if long_final_hold or default_highlight_action == "ask" then
                 -- bypass default action and show popup if long final hold
-                self:onShowHighlightMenu()
+                self:showSelectionMenu()
             elseif default_highlight_action == "highlight" then
                 self:showHighlightPrompt()
             elseif default_highlight_action == "select" then
