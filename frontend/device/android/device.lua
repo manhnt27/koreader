@@ -112,6 +112,9 @@ local Device = Generic:extend{
         return android.showTextSelectionActions(text, ko_reader_actions_label,
             rect.x, rect.y, rect.w, rect.h)
     end,
+    dismissTextSelectionActions = function(self)
+        android.dismissTextSelectionActions()
+    end,
 
     canExternalDictLookup = yes,
     getExternalDictLookupList = function() return external.dicts end,
@@ -180,6 +183,9 @@ function Device:init()
                 end
                 -- to-do: keyboard connected, disconnected
             elseif ev.code == C.APP_CMD_RESUME then
+                -- Process-text activities take KOReader out of the foreground. Clear
+                -- the transient selection as soon as the reader is resumed.
+                UIManager:broadcastEvent(Event:new("ClearReaderSelection"))
                 if not android.prop.brokenLifecycle then
                     UIManager:broadcastEvent(Event:new("Resume"))
                 end
@@ -237,6 +243,8 @@ function Device:init()
                 end
             elseif ev.code == C.AEVENT_SHOW_SELECTION_MENU then
                 UIManager:broadcastEvent(Event:new("ShowReaderSelectionMenu"))
+            elseif ev.code == C.AEVENT_CLEAR_SELECTION then
+                UIManager:broadcastEvent(Event:new("ClearReaderSelection"))
             end
         end,
         hasClipboardText = function()

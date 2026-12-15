@@ -1006,6 +1006,14 @@ function ReaderHighlight:onTapSelectModeIcon()
 end
 
 function ReaderHighlight:onTap(_, ges)
+    if Device:isAndroid() and self.android_selection_active then
+        self.android_selection_active = nil
+        Device:dismissTextSelectionActions()
+        self:clear()
+        self.selected_text = nil
+        UIManager:setDirty(self.dialog, "ui")
+        return true
+    end
     if self.hold_pos then -- accidental tap while long-pressing
         return self:onHoldRelease(nil, ges)
     end
@@ -1561,6 +1569,7 @@ function ReaderHighlight:showSelectionMenu()
         }
         if Device:showTextSelectionActions(
                 util.cleanupSelectedText(self.selected_text.text), anchor, _("KOReader actions")) then
+            self.android_selection_active = true
             return true
         end
     end
@@ -1571,7 +1580,18 @@ end
 
 function ReaderHighlight:onShowReaderSelectionMenu()
     if self.selected_text then
+        self.android_selection_active = nil
         self:onShowHighlightMenu()
+        return true
+    end
+end
+
+function ReaderHighlight:onClearReaderSelection()
+    if self.android_selection_active or self.selected_text then
+        self.android_selection_active = nil
+        self:clear()
+        self.selected_text = nil
+        UIManager:setDirty(self.dialog, "ui")
         return true
     end
 end

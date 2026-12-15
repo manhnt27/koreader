@@ -2,6 +2,12 @@
 ANDROID_VERSION ?= $(shell git rev-list --count HEAD)
 ANDROID_NAME ?= $(VERSION)
 ANDROID_APK = koreader-android-$(ANDROID_ARCH)$(KODEDUG_SUFFIX)-$(ANDROID_NAME).apk
+# Debug APKs may contain uncommitted Lua changes while keeping the same git revision.
+# Give each debug bundle a distinct revision so the launcher re-extracts it on install.
+ANDROID_BUNDLE_REVISION = $(VERSION)_$(DIST)
+ifneq ($(KODEBUG),)
+ANDROID_BUNDLE_REVISION := $(VERSION)_$(DIST)_debug_$(shell date +%Y%m%d%H%M%S)
+endif
 
 # Run. {{{
 
@@ -90,7 +96,8 @@ update-apk: all
 	rm -rf $(ANDROID_LAUNCHER_DIR)/assets/{libs,module}
 	# APK version.
 	mkdir -p $(ANDROID_ASSETS)/module $(ANDROID_LIBS)
-	echo '$(VERSION)_$(DIST)' >$(ANDROID_ASSETS)/module/version.txt
+	echo '$(ANDROID_BUNDLE_REVISION)' >$(INSTALL_DIR)/koreader/git-rev
+	echo '$(ANDROID_BUNDLE_REVISION)' >$(ANDROID_ASSETS)/module/version.txt
 	# Libraries.
 	cp -v $(INSTALL_DIR)/koreader/libs/*$(LIB_EXT) $(ANDROID_LIBS)/
 	# Binaries are stored as shared libraries to prevent W^X exception on Android 10+
